@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserSkillProfile, SkillLevel } from '../types/skills';
 import { Project, ProjectTask, TaskStatus, WorkspaceFile } from '../types/projects';
-import { UserProfile } from '../types/user';
+import { UserProfile, CareerGoalType, ExperienceLevelType, PreferredLanguageType } from '../types/user';
 import { KnowledgeGap } from '../types/knowledgeGap';
 import { GitHubConnectionState } from '../types/github';
 import { PortfolioProfile, PortfolioProjectCard } from '../types/portfolio';
@@ -17,6 +17,48 @@ import { KnowledgeGapEngine } from '../services/knowledgeGapEngine';
 import { InterviewEngine } from '../services/interviewEngine';
 
 export type ActiveTab = 'dashboard' | 'learn' | 'catalog' | 'workspace' | 'prove' | 'portfolio' | 'interview';
+
+const STORAGE_KEY_USER = 'codenova_user_profile_v2';
+const STORAGE_KEY_SKILLS = 'codenova_user_skills_v2';
+
+const DEFAULT_USER_PROFILE: UserProfile = {
+  id: 'user_alex',
+  name: 'Alex Chen',
+  email: 'alex.chen.cs@gmail.com',
+  avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+  collegeName: 'Stanford University',
+  collegeDegree: 'B.S. in Computer Science',
+  graduationYear: 2027,
+  careerGoal: 'Backend Engineer',
+  experienceLevel: 'Intermediate (Built small scripts / apps)',
+  preferredLanguage: 'Python',
+  isAuthenticated: false, // Starts on login page
+  onboardingCompleted: false,
+  initialAssessmentCompleted: true,
+  totalProjectsCompleted: 1,
+  verifiedConceptsCount: 14,
+  knowledgeGapsResolvedCount: 3,
+  historyCapabilityGain: [
+    {
+      period: 'Before CodeNova',
+      skills: {
+        python_lang: 'Developing',
+        sql_db: 'Beginner',
+        testing_qa: 'Beginner',
+        rest_apis: 'Beginner'
+      }
+    },
+    {
+      period: 'Current Demonstrated State',
+      skills: {
+        python_lang: 'Strong',
+        sql_db: 'Developing',
+        testing_qa: 'Developing',
+        rest_apis: 'Developing'
+      }
+    }
+  ]
+};
 
 interface AppStateContextType {
   activeTab: ActiveTab;
@@ -43,7 +85,14 @@ interface AppStateContextType {
   selectedGapForRemediation: KnowledgeGap | null;
   setSelectedGapForRemediation: (gap: KnowledgeGap | null) => void;
 
-  // Actions
+  // Auth & Onboarding Actions
+  loginWithGoogle: (account: { name: string; email: string; avatar: string; college?: string }) => void;
+  loginWithEmail: (email: string, name: string) => void;
+  completeOnboarding: (details: Partial<UserProfile>) => void;
+  updateUserProfile: (details: Partial<UserProfile>) => void;
+  logout: () => void;
+
+  // Learning & Project Actions
   selectProject: (projectId: string) => void;
   updateTaskStatus: (taskId: string, status: TaskStatus) => void;
   updateFileContent: (filePath: string, content: string) => void;
@@ -61,47 +110,49 @@ const AppStateContext = createContext<AppStateContextType | undefined>(undefined
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  
+
   // User Profile
-  const [user, setUser] = useState<UserProfile>({
-    id: 'user_alex',
-    name: 'Alex Chen',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-    careerGoal: 'Backend Engineer',
-    collegeDegree: 'B.S. in Computer Science',
-    graduationYear: 2027,
-    initialAssessmentCompleted: true,
-    totalProjectsCompleted: 1,
-    verifiedConceptsCount: 14,
-    knowledgeGapsResolvedCount: 3,
-    historyCapabilityGain: [
-      {
-        period: 'Before CodeNova',
-        skills: {
-          python_lang: 'Developing',
-          sql_db: 'Beginner',
-          testing_qa: 'Beginner',
-          rest_apis: 'Beginner'
-        }
-      },
-      {
-        period: 'Current Demonstrated State',
-        skills: {
-          python_lang: 'Strong',
-          sql_db: 'Developing',
-          testing_qa: 'Developing',
-          rest_apis: 'Developing'
-        }
+  const [user, setUser] = useState<UserProfile>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_USER);
+      if (saved) {
+        return JSON.parse(saved);
       }
-    ]
+    } catch (e) {
+      console.warn('Failed to load user profile from storage', e);
+    }
+    return DEFAULT_USER_PROFILE;
   });
 
   // Dynamic Skill Profile
-  const [skillProfile, setSkillProfile] = useState<UserSkillProfile>(INITIAL_DEFAULT_SKILLS);
+  const [skillProfile, setSkillProfile] = useState<UserSkillProfile>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_SKILLS);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.warn('Failed to load skills from storage', e);
+    }
+    return INITIAL_DEFAULT_SKILLS;
+  });
+
+  // Save to LocalStorage whenever user changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+    } catch (e) {}
+  }, [user]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_SKILLS, JSON.stringify(skillProfile));
+    } catch (e) {}
+  }, [skillProfile]);
 
   // Projects & Catalog
   const [projects, setProjects] = useState<Project[]>(() => {
-    return RecommendationEngine.rankProjects(PROJECT_CATALOG, INITIAL_DEFAULT_SKILLS);
+    return RecommendationEngine.rankProjects(PROJECT_CATALOG, skillProfile);
   });
 
   const [activeProject, setActiveProject] = useState<Project>(PROJECT_CATALOG[0]);
@@ -137,10 +188,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Portfolio State
   const [portfolio, setPortfolio] = useState<PortfolioProfile>({
-    studentName: 'Alex Chen',
-    headline: 'Aspiring Backend & Systems Developer | Focus on Scalable Data Pipelines',
+    studentName: user.name,
+    headline: `Aspiring ${user.careerGoal} | ${user.collegeDegree} (${user.collegeName})`,
     bio: 'CS student building tested, evidence-verified applications. Passionate about API architecture, resilient storage layers, and test-driven reliability.',
-    publicUrl: 'https://codenova.dev/portfolio/alex-chen',
+    publicUrl: `https://codenova.dev/portfolio/${encodeURIComponent(user.name.toLowerCase().replace(/\s+/g, '-'))}`,
     careerReadinessScore: 86,
     verifiedProjects: [
       {
@@ -203,7 +254,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           'Decoupled storage adapter from calculation logic enabling 100% isolated unit test mocking',
           'Optimized category totals into O(1) hash map accumulation'
         ],
-        readmeMarkdown: `# Personal Finance & Expense Tracker\n\nVerified CodeNova Project by **Alex Chen**\n\n## Overview\nA reliable expense management engine built with defensive programming, SQLite-compatible data adapter, and automated test coverage.`
+        readmeMarkdown: `# Personal Finance & Expense Tracker\n\nVerified CodeNova Project by **${user.name}**\n\n## Overview\nA reliable expense management engine built with defensive programming, SQLite-compatible data adapter, and automated test coverage.`
       }
     ]
   });
@@ -218,11 +269,69 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [showRemediationDrawer, setShowRemediationDrawer] = useState<boolean>(false);
   const [selectedGapForRemediation, setSelectedGapForRemediation] = useState<KnowledgeGap | null>(null);
 
+  // Sync portfolio profile if user details change
+  useEffect(() => {
+    setPortfolio(prev => ({
+      ...prev,
+      studentName: user.name,
+      headline: `Aspiring ${user.careerGoal} | ${user.collegeDegree} (${user.collegeName})`,
+      publicUrl: `https://codenova.dev/portfolio/${encodeURIComponent(user.name.toLowerCase().replace(/\s+/g, '-'))}`
+    }));
+  }, [user.name, user.careerGoal, user.collegeDegree, user.collegeName]);
+
   // Re-rank projects whenever skill profile changes
   useEffect(() => {
     const updatedRankings = RecommendationEngine.rankProjects(PROJECT_CATALOG, skillProfile);
     setProjects(updatedRankings);
   }, [skillProfile]);
+
+  // Auth Handlers
+  const loginWithGoogle = (account: { name: string; email: string; avatar: string; college?: string }) => {
+    setUser(prev => ({
+      ...prev,
+      name: account.name,
+      email: account.email,
+      avatar: account.avatar,
+      collegeName: account.college || prev.collegeName,
+      isAuthenticated: true,
+      onboardingCompleted: false // Shows onboarding setup
+    }));
+  };
+
+  const loginWithEmail = (email: string, name: string) => {
+    setUser(prev => ({
+      ...prev,
+      name: name || 'Developer',
+      email,
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name || email)}`,
+      isAuthenticated: true,
+      onboardingCompleted: false
+    }));
+  };
+
+  const completeOnboarding = (details: Partial<UserProfile>) => {
+    setUser(prev => ({
+      ...prev,
+      ...details,
+      onboardingCompleted: true
+    }));
+  };
+
+  const updateUserProfile = (details: Partial<UserProfile>) => {
+    setUser(prev => ({
+      ...prev,
+      ...details
+    }));
+  };
+
+  const logout = () => {
+    setUser(prev => ({
+      ...prev,
+      isAuthenticated: false,
+      onboardingCompleted: false
+    }));
+    setActiveTab('dashboard');
+  };
 
   const selectProject = (projectId: string) => {
     const target = projects.find(p => p.id === projectId) || PROJECT_CATALOG[0];
@@ -233,7 +342,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setActiveTaskId(target.milestones[0].tasks[0].id);
       }
     }
-    // Load initial files
     const fileMap: Record<string, WorkspaceFile> = {};
     target.initialFiles.forEach(f => {
       fileMap[f.path] = f;
@@ -273,7 +381,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const completeInitialAssessment = (answers: Record<string, string>) => {
-    // Process answers and set dynamic profile
     let updated = SkillProfileService.addEvidence(skillProfile, 'python_lang', {
       skillId: 'python_lang',
       type: 'assessment',
@@ -315,7 +422,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       detectedKnowledgeGaps: hasSqlGap ? ['sql_joins'] : []
     };
 
-    // Update Skill Profile with concrete evidence
     let updated = SkillProfileService.addEvidence(skillProfile, 'python_lang', {
       skillId: 'python_lang',
       type: 'modification_check',
@@ -340,7 +446,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setSkillProfile(updated);
 
-    // Mark milestone understanding completed
     setActiveProject(prev => ({
       ...prev,
       milestones: prev.milestones.map(ms => {
@@ -357,7 +462,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const resolveKnowledgeGap = (gapId: string) => {
     setActiveGaps(prev => prev.filter(g => g.id !== gapId));
     
-    // Upgrade skill evidence
     const updated = SkillProfileService.addEvidence(skillProfile, 'sql_db', {
       skillId: 'sql_db',
       type: 'task_test',
@@ -437,7 +541,6 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const report = InterviewEngine.generateReadinessReport(updatedSession);
       setInterviewReport(report);
       
-      // Add interview evidence to profile
       const updated = SkillProfileService.addEvidence(skillProfile, 'python_lang', {
         skillId: 'python_lang',
         type: 'interview',
@@ -507,6 +610,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setShowRemediationDrawer,
         selectedGapForRemediation,
         setSelectedGapForRemediation,
+        loginWithGoogle,
+        loginWithEmail,
+        completeOnboarding,
+        updateUserProfile,
+        logout,
         selectProject,
         updateTaskStatus,
         updateFileContent,

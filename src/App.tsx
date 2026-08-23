@@ -2,6 +2,8 @@ import React from 'react';
 import { AppStateProvider, useAppState } from './context/AppStateContext';
 import { WorkspaceProvider } from './context/WorkspaceContext';
 import { Navbar } from './components/layout/Navbar';
+import { LoginPage } from './components/auth/LoginPage';
+import { OnboardingModal } from './components/auth/OnboardingModal';
 import { CapabilityDashboard } from './components/dashboard/CapabilityDashboard';
 import { SkillProfileView } from './components/learn/SkillProfileView';
 import { InitialAssessmentModal } from './components/learn/InitialAssessmentModal';
@@ -10,12 +12,16 @@ import { CodeWorkspace } from './components/workspace/CodeWorkspace';
 import { ProveView } from './components/prove/ProveView';
 import { UnderstandingModal } from './components/prove/UnderstandingModal';
 import { KnowledgeGapDrawer } from './components/remediation/KnowledgeGapDrawer';
-import { GitHubView } from './components/github/GitHubView';
 import { PortfolioView } from './components/portfolio/PortfolioView';
 import { MockInterviewView } from './components/interview/MockInterviewView';
 
 const AppContent: React.FC = () => {
-  const { activeTab } = useAppState();
+  const { activeTab, user } = useAppState();
+
+  // If user is not logged in, show Login Screen
+  if (!user.isAuthenticated) {
+    return <LoginPage />;
+  }
 
   const renderActiveView = () => {
     switch (activeTab) {
@@ -49,6 +55,7 @@ const AppContent: React.FC = () => {
       </main>
 
       {/* Global Modals & Drawers */}
+      <OnboardingModal />
       <InitialAssessmentModal />
       <UnderstandingModal />
       <KnowledgeGapDrawer />

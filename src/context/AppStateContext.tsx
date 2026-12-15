@@ -16,7 +16,7 @@ import { GitHubService } from '../services/githubService';
 import { KnowledgeGapEngine } from '../services/knowledgeGapEngine';
 import { InterviewEngine } from '../services/interviewEngine';
 
-export type ActiveTab = 'dashboard' | 'learn' | 'catalog' | 'workspace' | 'prove' | 'portfolio' | 'interview';
+export type ActiveTab = 'dashboard' | 'learn' | 'practice' | 'catalog' | 'workspace' | 'prove' | 'portfolio' | 'interview';
 
 const STORAGE_KEY_USER = 'codenova_user_profile_v2';
 const STORAGE_KEY_SKILLS = 'codenova_user_skills_v2';

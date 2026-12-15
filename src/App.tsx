@@ -5,6 +5,7 @@ import { Navbar } from './components/layout/Navbar';
 import { LoginPage } from './components/auth/LoginPage';
 import { OnboardingModal } from './components/auth/OnboardingModal';
 import { CapabilityDashboard } from './components/dashboard/CapabilityDashboard';
+import { PracticeArenaView } from './components/practice/PracticeArenaView';
 import { SkillProfileView } from './components/learn/SkillProfileView';
 import { InitialAssessmentModal } from './components/learn/InitialAssessmentModal';
 import { ProjectCatalogView } from './components/build/ProjectCatalogView';
@@ -27,6 +28,8 @@ const AppContent: React.FC = () => {
     switch (activeTab) {
       case 'dashboard':
         return <CapabilityDashboard />;
+      case 'practice':
+        return <PracticeArenaView />;
       case 'learn':
         return <SkillProfileView />;
       case 'catalog':

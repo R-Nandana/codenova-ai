@@ -47,6 +47,7 @@ export const Navbar: React.FC = () => {
 
   const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <Award className="w-4 h-4" /> },
+    { id: 'practice', label: 'Practice Arena', icon: <Code2 className="w-4 h-4" /> },
     { id: 'learn', label: 'Skills & Concepts', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'catalog', label: 'Project Catalog', icon: <FolderGit2 className="w-4 h-4" /> },
     { id: 'workspace', label: 'Workspace', icon: <Terminal className="w-4 h-4" /> },

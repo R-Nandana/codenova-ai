@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useAppState } from '../../context/AppStateContext';
-import { GoogleAccountPickerModal, GoogleAccount } from './GoogleAccountPickerModal';
 import {
   Code2,
   ShieldCheck,
@@ -17,29 +16,15 @@ import {
 
 export const LoginPage: React.FC = () => {
   const { loginWithGoogle, loginWithEmail } = useAppState();
-  const [showGooglePicker, setShowGooglePicker] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [emailInput, setEmailInput] = useState('');
   const [nameInput, setNameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-
-  const handleGoogleSelect = (account: GoogleAccount) => {
-    loginWithGoogle({
-      name: account.name,
-      email: account.email,
-      avatar: account.avatar,
-      college: account.college
-    });
-    setShowGooglePicker(false);
-  };
+  const [authNotice, setAuthNotice] = useState('');
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailInput.trim()) return;
-    loginWithEmail(
-      emailInput.trim(),
-      nameInput.trim() || emailInput.split('@')[0]
-    );
+    setAuthNotice('Email authentication is unavailable because no authentication backend is configured. Use the clearly labeled local demo to explore the interface.');
   };
 
   return (
@@ -157,8 +142,9 @@ export const LoginPage: React.FC = () => {
           {/* Primary Action: Continue with Google */}
           <div className="space-y-4">
             <button
-              onClick={() => setShowGooglePicker(true)}
-              className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-xs transition-all shadow-xl shadow-white/5 hover:shadow-white/10 hover:scale-[1.01] active:scale-[0.99] border border-slate-200"
+              disabled
+              title="Google OAuth is not configured"
+              className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 rounded-2xl bg-slate-200 text-slate-500 font-semibold text-xs cursor-not-allowed border border-slate-300"
             >
               {/* Google G Icon */}
               <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -179,7 +165,7 @@ export const LoginPage: React.FC = () => {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.29 2.61 1.26 6.58l4.02 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
                 />
               </svg>
-              <span>Continue with Google</span>
+              <span>Google sign-in unavailable</span>
             </button>
 
             {/* Quick Demo Student Sign-in */}
@@ -195,7 +181,7 @@ export const LoginPage: React.FC = () => {
               className="w-full py-2.5 px-4 rounded-xl bg-brand-600/10 hover:bg-brand-600/20 text-brand-300 border border-brand-500/30 text-xs font-semibold flex items-center justify-center space-x-2 transition-all"
             >
               <Zap className="w-3.5 h-3.5 text-brand-400" />
-              <span>Quick 1-Click Demo Login (Alex Chen)</span>
+              <span>Explore local demo (sample data)</span>
             </button>
           </div>
 
@@ -210,6 +196,7 @@ export const LoginPage: React.FC = () => {
 
           {/* Email / Password Form */}
           <form onSubmit={handleEmailSubmit} className="space-y-4">
+            {authNotice && <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">{authNotice}</p>}
             {authMode === 'signup' && (
               <div>
                 <label className="text-xs font-semibold text-slate-300 block mb-1.5">Full Name</label>
@@ -299,12 +286,6 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Google Account Picker Modal */}
-      <GoogleAccountPickerModal
-        isOpen={showGooglePicker}
-        onClose={() => setShowGooglePicker(false)}
-        onSelectAccount={handleGoogleSelect}
-      />
     </div>
   );
 };

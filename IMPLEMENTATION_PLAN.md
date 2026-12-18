@@ -44,7 +44,7 @@
 
 ## Immediate implementation order
 
-1. Fix the misleading authentication entry flow so it cannot grant access by accepting arbitrary credentials; preserve a clearly labeled local demo path for UI exploration.
+1. Fix the misleading authentication entry flow so it cannot grant access by accepting arbitrary credentials; preserve a clearly labeled local demo path for UI exploration. **Done:** email submission now reports authentication unavailable, Google sign-in is disabled until configured, and the local sample path is labeled as a demo.
 2. Replace false GitHub and code execution success claims with unavailable/configuration-required behavior until real OAuth and isolated runner endpoints exist.
 3. Introduce FastAPI/MongoDB foundation and wire frontend identity and persistence.
 4. Replace hardcoded assessment outcomes and default student achievements with evidence derived from real interaction.
@@ -52,5 +52,6 @@
 ## Status
 
 - Audit and baseline: complete.
-- Implementation: in progress; this repository does not yet have the credentials or backend infrastructure required for genuine authentication, MongoDB, GitHub, LLM, or isolated code execution. UI and contracts will report these integrations as unavailable until configured.
+- Implementation: in progress; authentication entry now distinguishes unavailable real sign-in from local demo access. This repository does not yet have credentials or backend infrastructure required for genuine authentication, MongoDB, GitHub, LLM, or isolated code execution. Further work should report these integrations as unavailable until configured.
+- Post-change checks: `npx tsc -b` passes; `npm run lint` exits successfully with existing warnings; Vite build remains blocked by the baseline Windows `spawn EPERM` config-load failure.
 - No deployment, push, or merge performed.

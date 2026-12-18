@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Bookmark, CheckCircle2, Circle, ExternalLink, GraduationCap, Play, RotateCcw } from 'lucide-react';
+import { Bookmark, CheckCircle2, Circle, ExternalLink, GraduationCap, RotateCcw } from 'lucide-react';
 
 type Resource = {
   id: string; title: string; provider: string; instructor: string; language: string;

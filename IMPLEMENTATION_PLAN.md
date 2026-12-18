@@ -55,3 +55,18 @@
 - Implementation: in progress; authentication entry now distinguishes unavailable real sign-in from local demo access. This repository does not yet have credentials or backend infrastructure required for genuine authentication, MongoDB, GitHub, LLM, or isolated code execution. Further work should report these integrations as unavailable until configured.
 - Post-change checks: `npx tsc -b` passes; `npm run lint` exits successfully with existing warnings; Vite build remains blocked by the baseline Windows `spawn EPERM` config-load failure.
 - No deployment, push, or merge performed.
+
+### Incremental checklist — instructor-led learning journey
+
+- [x] Audit existing repository, identify seeded/mock functionality and current stack.
+- [x] Run baseline build and lint; record current Windows Vite `spawn EPERM` limitation.
+- [x] Add a small catalog of named, free instructor-led Python courses with publisher/source links and clear recommendation rationale.
+- [x] Add a learning workspace with lesson objectives, external source links, bookmarks, notes and completion tracking.
+- [x] Add a post-learning quiz that records answer-derived results and explanations; explicitly distinguish practice scores from verified competency.
+- [ ] Persist learning records through authenticated backend APIs (backend/authentication not present).
+- [ ] Verify resource URLs/free access periodically and administer catalog updates (no service/admin infrastructure present).
+- [ ] Replace remaining fabricated skills, assessment, project, interview and integration data; complete isolated execution and genuine backend journeys.
+
+Resource verification performed 2026-12-18: freeCodeCamp's published course pages identify Dr. Charles Severance and Bobby Stearman respectively and describe the courses as free. Catalog links point to those publisher pages; the app opens original resource pages rather than embedding or redistributing video. Browser-local notes and progress are device-local and are not presented as account-synced.
+
+Post-change checks: pending.

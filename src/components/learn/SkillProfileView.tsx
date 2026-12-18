@@ -1,233 +1,93 @@
-import React, { useState } from 'react';
-import { useAppState } from '../../context/AppStateContext';
-import {
-  Layers,
-  ShieldCheck,
-  CheckCircle2,
-  FileCheck2,
-  Calendar,
-  AlertCircle,
-  HelpCircle,
-  Sparkles,
-  BookOpen,
-  ArrowUpRight
-} from 'lucide-react';
-import { Skill, SkillLevel } from '../../types/skills';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Bookmark, CheckCircle2, Circle, ExternalLink, GraduationCap, Play, RotateCcw } from 'lucide-react';
+
+type Resource = {
+  id: string; title: string; provider: string; instructor: string; language: string;
+  level: string; duration: string; url: string; topic: string; objectives: string[];
+  why: string; questions: { prompt: string; options: string[]; answer: number; explanation: string }[];
+};
+
+const resources: Resource[] = [
+  {
+    id: 'python-everybody', title: 'Python for Everybody: Getting Started with Python', provider: 'freeCodeCamp / University of Michigan',
+    instructor: 'Dr. Charles Severance (Dr. Chuck)', language: 'English', level: 'Beginner', duration: '14-hour course',
+    url: 'https://www.freecodecamp.org/news/python-for-everybody/', topic: 'Python fundamentals',
+    objectives: ['Trace variables, expressions, and statements', 'Explain conditional execution and loops', 'Use lists and dictionaries to organize data'],
+    why: 'A free beginner course from a named University of Michigan instructor. It covers core Python concepts before data structures.',
+    questions: [
+      { prompt: 'What does a dictionary lookup by key usually provide?', options: ['Average constant-time lookup using a hash table', 'A scan through every value in all cases', 'Automatic sorting of the dictionary'], answer: 0, explanation: 'Python dictionaries use hash tables, so lookup is average O(1), though worst-case behavior can be slower.' },
+      { prompt: 'What is printed by this code?\nvalues = [3, 5]\nprint(values[1])', options: ['3', '5', '1'], answer: 1, explanation: 'Python list indices start at zero, so index 1 refers to the second item, 5.' },
+      { prompt: 'Why use a loop to process a list of records?', options: ['To apply an operation to each item without duplicating code', 'To make the list immutable', 'To guarantee every item is unique'], answer: 0, explanation: 'A loop repeats the same operation over items; it does not change uniqueness or mutability by itself.' },
+    ]
+  },
+  {
+    id: 'python-crash', title: 'Free Python Crash Course', provider: 'freeCodeCamp', instructor: 'Bobby Stearman', language: 'English', level: 'Beginner', duration: '3-hour course',
+    url: 'https://www.freecodecamp.org/news/free-python-crash-course/', topic: 'Python fundamentals',
+    objectives: ['Practice Python collections', 'Read loops and conditionals', 'Recognize exceptions and classes'],
+    why: 'A free beginner course with an identified instructor and broad coverage of Python syntax and core concepts.',
+    questions: [
+      { prompt: 'What does a dictionary lookup by key usually provide?', options: ['Average constant-time lookup using a hash table', 'A scan through every value in all cases', 'Automatic sorting of the dictionary'], answer: 0, explanation: 'Python dictionaries use hash tables, so lookup is average O(1), though worst-case behavior can be slower.' },
+      { prompt: 'What is printed by this code?\nvalues = [3, 5]\nprint(values[1])', options: ['3', '5', '1'], answer: 1, explanation: 'Python list indices start at zero, so index 1 refers to the second item, 5.' },
+    ]
+  }
+];
+
+type RecordState = { done: string[]; saved: string[]; notes: Record<string, string>; scores: Record<string, { correct: number; total: number; at: string }> };
+const storageKey = 'codenova.learning.v1';
+const emptyState: RecordState = { done: [], saved: [], notes: {}, scores: {} };
 
 export const SkillProfileView: React.FC = () => {
-  const { skillProfile, setShowInitialAssessment, setSelectedGapForRemediation, setShowRemediationDrawer, activeGaps } = useAppState();
-  const [selectedSkillId, setSelectedSkillId] = useState<string>('python_lang');
+  const [state, setState] = useState<RecordState>(() => {
+    try { return { ...emptyState, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { return emptyState; }
+  });
+  const [activeId, setActiveId] = useState(resources[0].id);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const active = useMemo(() => resources.find(r => r.id === activeId) || resources[0], [activeId]);
+  const score = state.scores[active.id];
 
-  const skills = Object.values(skillProfile.skills);
-  const currentSkill = skillProfile.skills[selectedSkillId] || skills[0];
-
-  const getLevelBadgeClass = (level: SkillLevel) => {
-    switch (level) {
-      case 'Proficient':
-        return 'bg-purple-950/60 text-purple-300 border-purple-800';
-      case 'Strong':
-        return 'bg-emerald-950/60 text-emerald-300 border-emerald-800';
-      case 'Developing':
-        return 'bg-blue-950/60 text-blue-300 border-blue-800';
-      case 'Beginner':
-        return 'bg-amber-950/60 text-amber-300 border-amber-800';
-    }
+  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(state)); }, [state]);
+  const update = (patch: Partial<RecordState>) => setState(prev => ({ ...prev, ...patch }));
+  const submit = () => {
+    const correct = active.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
+    update({ scores: { ...state.scores, [active.id]: { correct, total: active.questions.length, at: new Date().toISOString() } } });
+    setSubmitted(true);
   };
 
-  return (
-    <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="text-xs font-bold text-brand-400 uppercase tracking-wider">LAYER 1 — LEARN</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-xs text-slate-400">Score Transparency & Evidence Model</span>
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight mt-1">
-            Evidence-Based Dynamic Skill Profile
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Every skill rating in CodeNova is derived from accumulated test runs, explanation answers, and modification challenges—never arbitrary assumptions.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowInitialAssessment(true)}
-          className="self-start md:self-auto px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center space-x-2 transition-colors"
-        >
-          <Sparkles className="w-4 h-4 text-brand-400" />
-          <span>Retake Diagnostic Assessment</span>
-        </button>
-      </div>
-
-      {/* Main Content: Skill Selector Grid & Selected Skill Evidence Details */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Col: Skill List (4 cols) */}
-        <div className="lg:col-span-4 space-y-3">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">Tracked Skills</h2>
-          {skills.map((skill) => {
-            const isSelected = skill.id === selectedSkillId;
-            return (
-              <div
-                key={skill.id}
-                onClick={() => setSelectedSkillId(skill.id)}
-                className={`p-4 rounded-xl cursor-pointer transition-all border ${
-                  isSelected
-                    ? 'bg-slate-800/90 border-brand-500/50 shadow-md shadow-brand-500/10'
-                    : 'bg-slate-900/60 border-slate-800/80 hover:bg-slate-800/40'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-white">{skill.name}</span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getLevelBadgeClass(skill.level)}`}>
-                    {skill.level}
-                  </span>
-                </div>
-
-                <div className="mt-2 text-xs text-slate-400">
-                  <span>Category: {skill.category}</span>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{skill.concepts.filter(c => c.status === 'Mastered' || c.status === 'Demonstrated').length}/{skill.concepts.length} Concepts</span>
-                  <span>{skill.evidence.length} Evidence Records</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Right Col: Deep Dive into Selected Skill (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Skill Overview Card */}
-          <div className="bg-slate-900/80 rounded-xl border border-slate-800 p-6 shadow-md">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-800">
-              <div>
-                <span className="text-xs font-semibold text-brand-400">{currentSkill.category}</span>
-                <h3 className="text-xl font-bold text-white mt-0.5">{currentSkill.name}</h3>
-                <p className="text-xs text-slate-400 mt-1">Last verified on {currentSkill.lastAssessed}</p>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <div className="text-right">
-                  <span className="text-xs text-slate-400 block">Demonstrated Level</span>
-                  <span className={`inline-block mt-1 px-3 py-1 rounded-md text-xs font-bold border ${getLevelBadgeClass(currentSkill.level)}`}>
-                    {currentSkill.level} ({currentSkill.confidence}% Confidence)
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Concepts Breakdown */}
-            <div className="mt-6">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Concept Mastery & Evidence Points</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {currentSkill.concepts.map((concept) => (
-                  <div key={concept.id} className="p-3 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-start justify-between">
-                    <div>
-                      <span className="text-xs font-semibold text-slate-200 block">{concept.name}</span>
-                      <span className="text-[10px] text-slate-500 mt-1 block">{concept.evidenceCount} verified activity points</span>
-                    </div>
-
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                        concept.status === 'Mastered'
-                          ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800'
-                          : concept.status === 'Demonstrated'
-                          ? 'bg-blue-950/60 text-blue-300 border border-blue-800'
-                          : concept.status === 'In Progress'
-                          ? 'bg-amber-950/60 text-amber-300 border border-amber-800'
-                          : 'bg-slate-800 text-slate-400 border border-slate-700'
-                      }`}
-                    >
-                      {concept.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Action for Weakness */}
-            {currentSkill.recommendedPractice && (
-              <div className="mt-6 p-4 rounded-lg bg-amber-950/20 border border-amber-800/40 flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
-                  <div>
-                    <p className="text-xs font-bold text-amber-300">Recommended Practice</p>
-                    <p className="text-xs text-slate-300 mt-0.5">{currentSkill.recommendedPractice}</p>
-                  </div>
-                </div>
-
-                {activeGaps.find(g => g.skillId === currentSkill.id) && (
-                  <button
-                    onClick={() => {
-                      const gap = activeGaps.find(g => g.skillId === currentSkill.id);
-                      if (gap) {
-                        setSelectedGapForRemediation(gap);
-                        setShowRemediationDrawer(true);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors shrink-0 ml-3"
-                  >
-                    Open Remediation
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Traceable Evidence Log (Section 50) */}
-          <div className="bg-slate-900/80 rounded-xl border border-slate-800 p-6 shadow-md">
-            <div className="flex items-center space-x-2 mb-4">
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              <h3 className="text-base font-bold text-white">Traceable Evidence Log</h3>
-            </div>
-            <p className="text-xs text-slate-400 mb-5">
-              Below is the verified audit trail of learning actions, tests passed, and understanding checks supporting your <strong className="text-white">{currentSkill.name}</strong> rating.
-            </p>
-
-            <div className="space-y-4">
-              {currentSkill.evidence.map((ev) => (
-                <div key={ev.id} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <FileCheck2 className="w-4 h-4 text-brand-400" />
-                      <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
-                        {ev.type.replace('_', ' ')}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-2 text-[11px] text-slate-400">
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>{ev.timestamp}</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                    {ev.summary}
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap gap-4 text-xs">
-                    {ev.positivePoints.map((pt, i) => (
-                      <div key={i} className="flex items-center space-x-1 text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{pt}</span>
-                      </div>
-                    ))}
-                    {ev.growthAreas.map((ga, i) => (
-                      <div key={i} className="flex items-center space-x-1 text-amber-400">
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        <span>{ga}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+  return <div className="max-w-7xl mx-auto py-7 px-4 sm:px-6 lg:px-8 space-y-6">
+    <header>
+      <p className="text-xs font-bold text-brand-400 uppercase tracking-wider">LEARN · HUMAN INSTRUCTORS</p>
+      <h1 className="text-2xl font-bold text-white mt-2">Learn from real educators</h1>
+      <p className="text-sm text-slate-400 mt-2 max-w-3xl">Choose a free instructor-led resource, keep notes, then check your understanding. Learning activity is saved in this browser and is not synced to an account.</p>
+    </header>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <aside className="lg:col-span-4 space-y-3" aria-label="Learning resources">
+        <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Python · Beginner</h2>
+        {resources.map(resource => <button key={resource.id} onClick={() => { setActiveId(resource.id); setAnswers({}); setSubmitted(false); }} className={`w-full text-left p-4 rounded-xl border transition-colors ${resource.id === activeId ? 'bg-slate-800 border-brand-500/50' : 'bg-slate-900 border-slate-800 hover:border-slate-600'}`}>
+          <span className="text-sm font-semibold text-white block">{resource.title}</span><span className="text-xs text-slate-400 mt-2 block">{resource.provider} · {resource.duration}</span>
+          <span className="text-xs text-brand-300 mt-2 block">{state.done.includes(resource.id) ? 'Lesson marked complete' : resource.level}</span>
+        </button>)}
+        <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/50 text-xs text-slate-400">Progress overview: {state.done.length}/{resources.length} lessons marked complete · {Object.keys(state.scores).length} assessments submitted.</div>
+      </aside>
+      <section className="lg:col-span-8 space-y-5">
+        <article className="rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4"><div><span className="text-xs text-brand-300">{active.provider}</span><h2 className="text-xl font-bold text-white mt-1">{active.title}</h2><p className="text-sm text-slate-300 mt-2 flex items-center gap-2"><GraduationCap className="w-4 h-4"/> Instructor: {active.instructor}</p></div><button aria-label="Bookmark resource" onClick={() => update({ saved: state.saved.includes(active.id) ? state.saved.filter(id => id !== active.id) : [...state.saved, active.id] })} className="p-2 text-slate-300 hover:text-amber-300"><Bookmark className={`w-5 h-5 ${state.saved.includes(active.id) ? 'fill-amber-400 text-amber-400' : ''}`}/></button></div>
+          <p className="text-xs text-slate-400 mt-4">{active.level} · {active.duration} · {active.language} · Free access listed by the publisher</p>
+          <p className="text-sm text-slate-300 mt-4">{active.why}</p>
+          <h3 className="text-sm font-semibold text-white mt-5">Learning objectives</h3><ul className="mt-2 space-y-2">{active.objectives.map(o => <li key={o} className="text-sm text-slate-300 flex gap-2"><CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0"/>{o}</li>)}</ul>
+          <a href={active.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold">Open lesson <ExternalLink className="w-4 h-4"/></a>
+          <button onClick={() => update({ done: state.done.includes(active.id) ? state.done : [...state.done, active.id] })} className="ml-3 mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-700 text-sm text-slate-200">{state.done.includes(active.id) ? <CheckCircle2 className="w-4 h-4 text-teal-400"/> : <Circle className="w-4 h-4"/>} Mark lesson complete</button>
+        </article>
+        <article className="rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+          <h3 className="text-base font-bold text-white">Personal notes</h3><textarea aria-label="Personal lesson notes" value={state.notes[active.id] || ''} onChange={e => update({ notes: { ...state.notes, [active.id]: e.target.value } })} placeholder="Write your own notes…" className="mt-3 min-h-24 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-brand-500"/><p className="text-xs text-slate-500 mt-2">Saved automatically in this browser.</p>
+        </article>
+        <article className="rounded-xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
+          <div className="flex justify-between items-center"><h3 className="text-base font-bold text-white">Understanding check</h3>{submitted && <button onClick={() => { setAnswers({}); setSubmitted(false); }} className="text-xs text-brand-300 flex gap-1"><RotateCcw className="w-3 h-3"/> Retake</button>}</div>
+          <p className="text-xs text-slate-400 mt-1">Answer each question independently. Results reflect these submitted answers only.</p>
+          {active.questions.map((q, i) => <fieldset key={q.prompt} className="mt-5"><legend className="text-sm text-slate-200 whitespace-pre-line">{i + 1}. {q.prompt}</legend><div className="mt-2 space-y-2">{q.options.map((option, oi) => <label key={option} className="flex items-start gap-2 text-sm text-slate-300 cursor-pointer"><input type="radio" name={`q${i}`} checked={answers[i] === oi} disabled={submitted} onChange={() => setAnswers({ ...answers, [i]: oi })} className="mt-1 accent-indigo-500"/>{option}</label>)}</div>{submitted && <p className={`text-xs mt-2 ${answers[i] === q.answer ? 'text-teal-300' : 'text-amber-300'}`}>{answers[i] === q.answer ? 'Correct. ' : 'Review. '}{q.explanation}</p>}</fieldset>)}
+          {!submitted ? <button onClick={submit} disabled={Object.keys(answers).length !== active.questions.length} className="mt-5 px-4 py-2.5 rounded-lg bg-brand-600 disabled:opacity-40 text-sm font-semibold text-white">Submit answers</button> : <p className="mt-5 text-sm text-teal-300">Recorded result: {state.scores[active.id]?.correct}/{state.scores[active.id]?.total} correct. This is a local practice result, not a verified skill rating.</p>}
+        </article>
+      </section>
     </div>
-  );
+  </div>;
 };

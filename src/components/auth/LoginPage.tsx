@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ThemeToggle } from '../layout/ThemeToggle';
 import { useAppState } from '../../context/AppStateContext';
 import {
   Code2,
@@ -129,6 +130,7 @@ export const LoginPage: React.FC = () => {
       {/* Right Column: Sign In & Onboarding Entry */}
       <div className="lg:w-1/2 p-8 lg:p-16 flex items-center justify-center bg-[#0B0F19] relative">
         <div className="max-w-md w-full space-y-8">
+          <div className="flex justify-end"><ThemeToggle /></div>
           {/* Header */}
           <div className="text-center space-y-2">
             <h2 className="text-2xl font-bold text-white tracking-tight">

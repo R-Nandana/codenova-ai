@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAppState, ActiveTab } from '../../context/AppStateContext';
 import {
@@ -111,6 +112,7 @@ export const Navbar: React.FC = () => {
 
           {/* User Profile & Diagnostic Controls */}
           <div className="flex items-center space-x-3">
+            <ThemeToggle />
             {activeGaps.length > 0 && (
               <div className="hidden lg:flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs">
                 <AlertTriangle className="w-3.5 h-3.5" />
